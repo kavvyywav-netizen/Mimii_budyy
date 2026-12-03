@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ffd6e7" />
+  <title>TINY ROBO – Interactive Smart Robot Pet</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body data-theme="pastel-pink">
+  <!-- Top App Bar -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">🤖</div>
+      <div>
+        <h1>TINY ROBO</h1>
+        <p class="subtitle">NEXA Companion • ESP32 + SSD1306</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="demoModeBtn" class="btn btn-chip" type="button" title="Toggle local UI preview mode">
+        <span class="dot dot-demo"></span>
+        <span id="demoModeLabel">Demo: OFF</span>
+      </button>
+      <button id="bleConnectBtn" class="btn btn-primary" type="button">
+        <span class="ble-icon">ᛒ</span>
+        <span id="bleConnectText">Connect NEXA</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Demo / Hardware Honesty Banner -->
+  <div id="statusBanner" class="status-banner banner-disconnected" role="status">
+    <span id="statusBannerIcon">🔌</span>
+    <span id="statusBannerText">Hardware Disconnected — Connect to ESP32 (NEXA) via Web Bluetooth or enable Demo Preview.</span>
+  </div>
+
+  <!-- Main Responsive Dashboard Grid -->
+  <main class="dashboard-container">
+    
+    <!-- HERO CARD: Animated Robot & Telemetry -->
+    <section class="card hero-card">
+      <div class="telemetry-row">
+        <span id="hwOnlineBadge" class="pill pill-offline">● Offline</span>
+        <span id="bleStateBadge" class="pill pill-neutral">BLE: Idle</span>
+        <span id="batteryBadge" class="pill pill-neutral">🔋 --%</span>
+        <span id="phoneLinkBadge" class="pill pill-neutral">📱 Companion: Waiting</span>
+      </div>
+
+      <!-- Animated Kawaii Robot Character -->
+      <div class="robot-stage" id="robotStage" title="Tap robot to send virtual pet interaction">
+        <div class="robot-glow"></div>
+        <svg id="tinyRoboSvg" class="robot-svg mood-happy" viewBox="0 0 260 240" width="240" height="220" aria-label="Animated Tiny Robo Character">
+          <!-- Antenna -->
+          <g class="robot-antenna">
+            <line x1="130" y1="42" x2="130" y2="18" stroke="#ff7eb3" stroke-width="6" stroke-linecap="round" />
+            <circle cx="130" cy="14" r="9" fill="#ff5c9d" class="antenna-tip" />
+          </g>
+
+          <!-- Ears / Headphones -->
+          <rect x="34" y="88" width="18" height="48" rx="9" fill="#ffb3d1" />
+          <rect x="208" y="88" width="18" height="48" rx="9" fill="#ffb3d1" />
+
+          <!-- Head Shell -->
+          <rect x="48" y="42" width="164" height="132" rx="44" fill="#ffffff" stroke="#ffc2dc" stroke-width="6" />
+          <rect x="58" y="52" width="144" height="112" rx="36" fill="#fff5f9" />
+
+          <!-- SSD1306 Dark OLED Visor -->
+          <rect x="68" y="64" width="124" height="84" rx="24" fill="#181524" />
+          <!-- Screen Gloss -->
+          <path d="M84 72 H176" stroke="rgba(255,255,255,0.16)" stroke-width="4" stroke-linecap="round" />
+
+          <!-- OLED Face Group -->
+          <g id="oledFace" class="oled-face">
+            <!-- Left Eye -->
+            <g id="leftEyeGroup" transform="translate(102, 102)">
+              <ellipse id="leftEye" cx="0" cy="0" rx="11" ry="14" fill="#7cf6ff" />
+              <circle cx="-3" cy="-4" r="3.5" fill="#ffffff" />
+            </g>
+
+            <!-- Right Eye -->
+            <g id="rightEyeGroup" transform="translate(158, 102)">
+              <ellipse id="rightEye" cx="0" cy="0" rx="11" ry="14" fill="#7cf6ff" />
+              <circle cx="-3" cy="-4" r="3.5" fill="#ffffff" />
+            </g>
+
+            <!-- Heart Eyes (Hidden unless Love / Blushing Pet) -->
+            <g id="heartEyes" opacity="0">
+              <path d="M102 110 C92 100, 88 90, 96 86 C100 84, 102 88, 102 90 C102 88, 104 84, 108 86 C116 90, 112 100, 102 110 Z" fill="#ff5c9d" />
+              <path d="M158 110 C148 100, 144 90, 152 86 C156 84, 158 88, 158 90 C158 88, 160 84, 164 86 C172 90, 168 100, 158 110 Z" fill="#ff5c9d" />
+            </g>
+
+            <!-- Cheeks / Blush -->
+            <ellipse id="leftBlush" cx="86" cy="118" rx="9" ry="5" fill="#ff6fa5" opacity="0.25" />
+            <ellipse id="rightBlush" cx="174" cy="118" rx="9" ry="5" fill="#ff6fa5" opacity="0.25" />
+
+            <!-- Mouth -->
+            <path id="robotMouth" d="M120 120 Q130 130 140 120" stroke="#7cf6ff" stroke-width="4.5" fill="none" stroke-linecap="round" />
+
+            <!-- Sweatdrop / Zzz / Alert Symbol -->
+            <text id="oledSymbol" x="172" y="86" fill="#ffd166" font-size="14" font-weight="800" opacity="0">✦</text>
+          </g>
+
+          <!-- Cute Mini Paws -->
+          <rect x="74" y="182" width="38" height="22" rx="11" fill="#ffffff" stroke="#ffc2dc" stroke-width="4" />
+          <rect x="148" y="182" width="38" height="22" rx="11" fill="#ffffff" stroke="#ffc2dc" stroke-width="4" />
+        </svg>
+      </div>
+
+      <!-- Current Mood & Touch Sensor Status -->
+      <div class="mood-summary">
+        <div>
+          <span class="label-muted">Current Mood</span>
+          <h2 id="currentMoodText">Happy 😊</h2>
+        </div>
+        <div class="touch-pill-box">
+          <span class="label-muted">TTP223 GPIO 27</span>
+          <span id="lastTouchEvent" class="touch-event-badge">No touch event yet</span>
+        </div>
+      </div>
+
+      <!-- Quick Controls Bar -->
+      <div class="quick-controls">
+        <button id="quickPingBtn" class="btn btn-soft" type="button">💓 Ping Robot</button>
+        <button id="quickModeBtn" class="btn btn-soft" type="button">🔄 Mode: AUTO</button>
+        <button id="quickPetBtn" class="btn btn-soft" type="button">🖐️ Virtual Pet</button>
+      </div>
+    </section>
+
+    <!-- TOUCH-BASED EXPRESSIONS CARD -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>✨ Touch & OLED Expressions</h3>
+          <p class="card-desc">Tap to update ESP32 SSD1306 display immediately</p>
+        </div>
+        <span class="badge-soft">10 Moods</span>
+      </div>
+
+      <div id="expressionGrid" class="expression-grid">
+        <button class="expr-btn active" data-mood="happy" type="button"><span>😊</span>Happy</button>
+        <button class="expr-btn" data-mood="love" type="button"><span>😍</span>Love</button>
+        <button class="expr-btn" data-mood="blushing" type="button"><span>🥰</span>Blushing</button>
+        <button class="expr-btn" data-mood="shy" type="button"><span>😳</span>Shy</button>
+        <button class="expr-btn" data-mood="sleepy" type="button"><span>😴</span>Sleepy</button>
+        <button class="expr-btn" data-mood="angry" type="button"><span>😠</span>Angry</button>
+        <button class="expr-btn" data-mood="surprised" type="button"><span>😲</span>Surprised</button>
+        <button class="expr-btn" data-mood="wink" type="button"><span>😉</span>Wink</button>
+        <button class="expr-btn" data-mood="excited" type="button"><span>🤩</span>Excited</button>
+        <button class="expr-btn" data-mood="sad" type="button"><span>🥺</span>Sad</button>
+      </div>
+
+      <!-- TTP223 Gesture Mapping Reference -->
+      <div class="gesture-guide">
+        <div class="gesture-item"><strong>1x Tap:</strong> Happy</div>
+        <div class="gesture-item"><strong>2x Tap:</strong> Excited</div>
+        <div class="gesture-item"><strong>Long Press:</strong> Love</div>
+        <div class="gesture-item"><strong>Repeated Pet:</strong> Blushing + ❤️</div>
+      </div>
+    </section>
+
+    <!-- AUTOMATIC + MANUAL OLED DISPLAY CONTROLLER -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>🖥️ OLED Display Mode</h3>
+          <p class="card-desc">Control how the 0.96" 128×64 SSD1306 switches screens</p>
+        </div>
+      </div>
+
+      <div class="mode-segmented" role="group" aria-label="Display Mode">
+        <button id="modeAutoBtn" class="seg-btn active" data-mode="auto" type="button">✨ Automatic Mode</button>
+        <button id="modeManualBtn" class="seg-btn" data-mode="manual" type="button">🎛️ Manual Mode</button>
+      </div>
+
+      <!-- Automatic Mode Description -->
+      <div id="autoModePanel" class="mode-panel">
+        <ul class="info-list">
+          <li>😊 Shows idle pet expressions & blinking when quiet</li>
+          <li>🎵 Switches to track info automatically when music plays</li>
+          <li>📱 Shows active Android app when app changes</li>
+          <li>🔔 Displays incoming notification alerts, then returns to pet face</li>
+        </ul>
+      </div>
+
+      <!-- Manual Mode Screen Selector -->
+      <div id="manualModePanel" class="mode-panel hidden">
+        <p class="hint-text">Select screen below, tap TTP223 to cycle screens, or hold TTP223 to return to Auto Mode:</p>
+        <div class="screen-grid">
+          <button class="screen-btn active" data-screen="pet" type="button">🐾 Pet Face</button>
+          <button class="screen-btn" data-screen="music" type="button">🎵 Now Playing</button>
+          <button class="screen-btn" data-screen="app" type="button">📱 Active App</button>
+          <button class="screen-btn" data-screen="notifications" type="button">🔔 Notifications</button>
+          <button class="screen-btn" data-screen="clock" type="button">🕒 Status & Clock</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MUSIC PLAYER INTEGRATION (Real Companion Metadata Only) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>🎵 Android Media Sync</h3>
+          <p class="card-desc">Live playback metadata from Android Companion App</p>
+        </div>
+        <span id="musicStatusPill" class="pill pill-neutral">No Media</span>
+      </div>
+
+      <div class="music-widget">
+        <div class="album-art-box" id="albumArtBox">
+          <img id="albumArtImg" src="" alt="Album artwork" class="hidden" />
+          <span id="albumArtPlaceholder">🎧</span>
+        </div>
+        <div class="music-meta">
+          <h4 id="songTitleText">Waiting for Android MediaSession...</h4>
+          <p id="songArtistText">Connect Android Companion to forward real playback</p>
+          <div class="music-tags">
+            <span id="musicStateTag" class="mini-tag">Stopped</span>
+            <span id="musicOledSyncTag" class="mini-tag">OLED Sync: Ready</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CURRENT ANDROID APP DETECTION -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>📱 Active Android App</h3>
+          <p class="card-desc">Requires Android Companion with Usage Access permission</p>
+        </div>
+        <span id="appBridgeStatus" class="pill pill-neutral">Bridge Idle</span>
+      </div>
+
+      <div class="active-app-box">
+        <div class="app-icon-circle" id="activeAppIcon">📲</div>
+        <div class="app-details">
+          <h4 id="activeAppName">No Foreground App Reported</h4>
+          <p id="activeAppPackage" class="mono-text">Awaiting UsageStatsManager event from companion app</p>
+        </div>
+      </div>
+
+      <!-- Companion Webhook / Local Bridge Tester -->
+      <details class="bridge-details">
+        <summary>Android Companion Bridge Info & Payload Input</summary>
+        <p class="hint-text">
+          Standard mobile browsers cannot read foreground Android apps or notifications directly. 
+          The Android Companion app uses <code>UsageStatsManager</code> and <code>NotificationListenerService</code> 
+          to forward JSON events to this dashboard or directly over BLE.
+        </p>
+        <div class="bridge-input-row">
+          <input id="companionJsonInput" type="text" placeholder='Paste companion JSON e.g. {"type":"app","app":"Spotify"}' />
+          <button id="injectCompanionBtn" class="btn btn-soft" type="button">Process</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- NOTIFICATION SYSTEM -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3>🔔 Notification Center</h3>
+          <p class="card-desc">Android NotificationListener → ESP32 OLED</p>
+        </div>
+        <button id="clearNotifsBtn" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+
+      <div id="latestNotifBanner" class="latest-notif empty">
+        <span class="notif-icon">💌</span>
+        <div>
+          <strong id="latestNotifApp">No notifications received</strong>
+          <p id="latestNotifText">Incoming alerts from Android Companion will appear here and alert NEXA.</p>
+        </div>
+      </div>
+
+      <div class="notif-history-header">
+        <span>Recent History</span>
+        <span id="notifCountBadge" class="badge-soft">0</span>
+      </div>
+      <ul id="notifHistoryList" class="notif-list">
+        <li class="notif-empty-item">History is empty.</li>
+      </ul>
+    </section>
+
+    <!-- SETTINGS & HARDWARE CONFIGURATION -->
+    <section class="card card-full">
+      <div class="card-header">
+        <div>
+          <h3>⚙️ Robot & Dashboard Settings</h3>
+          <p class="card-desc">Saved automatically in LocalStorage & synced to ESP32</p>
+        </div>
+        <button id="resetSettingsBtn" class="btn btn-ghost" type="button">Reset Defaults</button>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Toggles -->
+        <div class="setting-item">
+          <div>
+            <strong>TTP223 Touch Sensor (GPIO 27)</strong>
+            <p>Enable physical capacitive touch gestures on robot head</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setTouchEnabled" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>Auto Blinking Animation</strong>
+            <p>Natural periodic eye blinks on dashboard & SSD1306</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setAutoBlink" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>Music OLED Display</strong>
+            <p>Show active song title & artist on robot OLED</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setMusicDisplay" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <div>
+            <strong>Notification OLED Alerts</strong>
+            <p>Pop up incoming Android notifications on robot OLED</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setNotifDisplay" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Default Idle Expression -->
+        <div class="setting-item">
+          <div>
+            <strong>Default Idle Expression</strong>
+            <p>Expression robot returns to when idle</p>
+          </div>
+          <select id="setDefaultMood" class="select-input">
+            <option value="happy">Happy 😊</option>
+            <option value="love">Love 😍</option>
+            <option value="blushing">Blushing 🥰</option>
+            <option value="shy">Shy 😳</option>
+            <option value="sleepy">Sleepy 😴</option>
+            <option value="wink">Wink 😉</option>
+          </select>
+        </div>
+
+        <!-- Theme Customization -->
+        <div class="setting-item">
+          <div>
+            <strong>Dashboard Theme</strong>
+            <p>Customize pastel accent palette</p>
+          </div>
+          <select id="setTheme" class="select-input">
+            <option value="pastel-pink">Sakura Pink (Default)</option>
+            <option value="peach-milk">Peach Strawberry</option>
+            <option value="lavender-cream">Lavender Milk</option>
+          </select>
+        </div>
+
+        <!-- BLE Hardware Info & Controls -->
+        <div class="setting-item setting-wide">
+          <div>
+            <strong>ESP32 BLE Configuration (Prefix: NEXA)</strong>
+            <p class="mono-text">
+              Service: 12345678-1234-5678-1234-56789abcdef0 | Write: ...def1 | Notify: ...def2
+            </p>
+            <p class="mono-text">Pins: OLED SDA GPIO 21 • SCL GPIO 22 • TTP223 GPIO 27</p>
+          </div>
+          <div class="ble-settings-actions">
+            <label class="inline-check">
+              <input type="checkbox" id="setAutoReconnect" checked />
+              Auto-reconnect on drop
+            </label>
+            <button id="settingsDisconnectBtn" class="btn btn-danger" type="button" disabled>Disconnect BLE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live BLE JSON Console -->
+      <div class="ble-console">
+        <div class="console-header">
+          <span>📡 Live BLE JSON Telemetry Log</span>
+          <button id="clearLogBtn" class="btn btn-ghost btn-xs" type="button">Clear Log</button>
+        </div>
+        <pre id="bleLogOutput" class="console-body">[System] TINY ROBO Dashboard initialized. Ready for Web Bluetooth.</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
